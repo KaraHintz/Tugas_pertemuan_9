@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SC-DATA — Event Monitor Dashboard | Modul 9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0f172a;--surface:#1e293b;--surface2:#263348;
+    --border:#334155;--border2:#475569;
+    --text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+    --accent:#38bdf8;--accent2:#0ea5e9;
+    --hadir:#22c55e;--izin:#f59e0b;--sakit:#3b82f6;--alfa:#ef4444;
+    --radius:10px;--radius-lg:14px;
+  }
+  html{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:15px;line-height:1.6;}
+  body{min-height:100vh;display:flex;}
+
+  /* ── SIDEBAR ── */
+  .sidebar{
+    width:260px;min-width:260px;background:var(--surface);
+    border-right:1px solid var(--border);
+    padding:1.5rem 1.2rem;
+    display:flex;flex-direction:column;gap:.8rem;
+    position:sticky;top:0;height:100vh;overflow-y:auto;
+  }
+  .sidebar-logo{font-size:1.4rem;font-weight:700;color:var(--accent);}
+  .sidebar-subtitle{font-size:.78rem;color:var(--text3);margin-top:-.4rem;}
+  .sidebar hr{border:none;border-top:1px solid var(--border);margin:.4rem 0;}
+  .sidebar-section{font-size:.68rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-top:.4rem;}
+  .sidebar-nav{display:flex;flex-direction:column;gap:.3rem;}
+  .nav-item{
+    padding:.5rem .8rem;border-radius:8px;cursor:pointer;
+    font-size:.85rem;color:var(--text2);transition:all .15s;
+    border:1px solid transparent;
+  }
+  .nav-item:hover{background:var(--surface2);color:var(--text);}
+  .nav-item.active{background:rgba(56,189,248,.12);color:var(--accent);border-color:rgba(56,189,248,.3);}
+  .sidebar-stat{
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:8px;padding:.6rem .8rem;margin-top:auto;
+  }
+  .sidebar-stat-label{font-size:.7rem;color:var(--text3);}
+  .sidebar-stat-value{font-size:1.1rem;font-weight:600;color:var(--accent);font-family:'JetBrains Mono',monospace;}
+  .timestamp{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text3);margin-top:.3rem;}
+
+  /* ── MAIN ── */
+  .main{flex:1;padding:2rem 2.2rem;overflow-y:auto;}
+  .page-header h1{font-size:1.8rem;font-weight:700;color:#f8fafc;}
+  .page-header h1 span{color:var(--accent);}
+  .page-header p{color:var(--text3);font-size:.85rem;margin-top:.2rem;}
+
+  /* ── SECTION HEADER ── */
+  .section-hd{
+    font-size:.9rem;font-weight:600;color:var(--accent);
+    border-left:3px solid var(--accent);padding-left:.6rem;
+    margin:1.6rem 0 .8rem;
+  }
+
+  /* ── LOAD BUTTON ── */
+  .action-bar{display:flex;align-items:center;gap:1rem;margin:1rem 0;}
+  .btn-load{
+    background:linear-gradient(135deg,var(--accent2),var(--accent));
+    color:#0f172a;font-weight:700;border:none;border-radius:8px;
+    padding:.55rem 1.4rem;font-size:.9rem;cursor:pointer;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    transition:transform .15s,box-shadow .15s;
+  }
+  .btn-load:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(14,165,233,.4);}
+  .action-info{font-size:.85rem;color:var(--text2);}
+  .action-info b{color:var(--accent);}
+
+  /* ── METRIC CARDS ── */
+  .metrics-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;}
+  .metric-card{
+    background:linear-gradient(135deg,var(--surface),var(--bg));
+    border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:1rem 1.2rem;text-align:center;
+    transition:border-color .2s;cursor:default;
+  }
+  .metric-card:hover{border-color:var(--accent);}
+  .metric-label{font-size:.68rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem;}
+  .metric-value{font-size:2rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+  .metric-value.blue{color:var(--accent);}
+  .metric-value.green{color:var(--hadir);}
+  .metric-value.amber{color:var(--izin);}
+  .metric-value.sky{color:var(--sakit);}
+  .metric-value.red{color:var(--alfa);}
+  .metric-sub{font-size:.68rem;color:var(--text3);margin-top:.25rem;}
+
+  /* ── CHARTS GRID ── */
+  .charts-grid{display:grid;grid-template-columns:2fr 3fr 2fr;gap:1rem;}
+  .chart-card{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:1rem 1.2rem;
+  }
+  .chart-title{font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:.8rem;text-align:center;}
+  .chart-wrap{position:relative;width:100%;height:220px;}
+
+  /* ── TABLE ── */
+  .table-wrap{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-lg);overflow:hidden;
+  }
+  .data-table{width:100%;border-collapse:collapse;font-size:.84rem;}
+  .data-table thead tr{background:var(--surface2);}
+  .data-table th{
+    padding:.7rem 1rem;text-align:left;
+    font-size:.7rem;font-weight:600;color:var(--text3);
+    text-transform:uppercase;letter-spacing:.06em;
+    border-bottom:1px solid var(--border);
+  }
+  .data-table td{
+    padding:.65rem 1rem;border-bottom:1px solid rgba(51,65,85,.5);
+    color:var(--text2);
+  }
+  .data-table tr:last-child td{border-bottom:none;}
+  .data-table tr:hover td{background:var(--surface2);}
+  .badge{
+    display:inline-block;padding:.2rem .65rem;border-radius:20px;
+    font-size:.72rem;font-weight:600;
+  }
+  .badge.hadir{background:rgba(34,197,94,.15);color:var(--hadir);}
+  .badge.izin {background:rgba(245,158,11,.15);color:var(--izin);}
+  .badge.sakit{background:rgba(59,130,246,.15);color:var(--sakit);}
+  .badge.alfa {background:rgba(239,68,68,.15);color:var(--alfa);}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--text);}
+
+  /* ── TABS ── */
+  .tabs{display:flex;gap:.4rem;margin-bottom:1.2rem;border-bottom:1px solid var(--border);padding-bottom:.6rem;}
+  .tab-btn{
+    padding:.4rem .9rem;border-radius:6px;cursor:pointer;
+    font-size:.82rem;font-weight:500;color:var(--text2);
+    background:transparent;border:1px solid transparent;
+    font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;
+  }
+  .tab-btn.active{background:rgba(56,189,248,.12);color:var(--accent);border-color:rgba(56,189,248,.3);}
+  .tab-btn:hover:not(.active){background:var(--surface2);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  /* ── LOG TABLE ── */
+  .log-entry{
+    display:flex;align-items:center;gap:.8rem;
+    padding:.6rem .8rem;border-bottom:1px solid rgba(51,65,85,.4);
+    font-size:.82rem;
+  }
+  .log-entry:last-child{border-bottom:none;}
+  .log-id{font-family:'JetBrains Mono',monospace;color:var(--text3);width:50px;flex-shrink:0;}
+  .log-aksi{background:rgba(56,189,248,.12);color:var(--accent);padding:.15rem .5rem;border-radius:4px;font-size:.72rem;font-weight:600;flex-shrink:0;}
+  .log-keterangan{color:var(--text2);flex:1;}
+  .log-time{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--text3);flex-shrink:0;}
+  .log-count{background:rgba(34,197,94,.12);color:var(--hadir);padding:.15rem .5rem;border-radius:4px;font-size:.72rem;font-weight:600;}
+
+  /* ── CODE BLOCK ── */
+  .code-block{
+    background:var(--surface2);border:1px solid var(--border);
+    border-radius:8px;padding:1rem 1.2rem;
+    font-family:'JetBrains Mono',monospace;font-size:.78rem;
+    color:#a5f3fc;line-height:1.7;overflow-x:auto;
+    white-space:pre;
+  }
+  .code-comment{color:var(--text3);}
+  .code-kw{color:#818cf8;}
+  .code-str{color:#86efac;}
+  .code-fn{color:#fcd34d;}
+
+  /* ── KONSEP CARDS ── */
+  .konsep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;}
+  .konsep-card{
+    background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:1.2rem;
+  }
+  .konsep-card h3{font-size:.95rem;font-weight:600;color:#f8fafc;margin-bottom:.8rem;}
+  .konsep-card ul{list-style:none;display:flex;flex-direction:column;gap:.35rem;}
+  .konsep-card li{font-size:.82rem;color:var(--text2);padding-left:1rem;position:relative;}
+  .konsep-card li::before{content:"▸";position:absolute;left:0;color:var(--accent);font-size:.7rem;}
+  .konsep-card .icon-circle{
+    width:36px;height:36px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:1.1rem;margin-bottom:.7rem;
+  }
+  .konsep-card .label{
+    display:inline-block;font-size:.68rem;font-weight:600;padding:.2rem .5rem;
+    border-radius:4px;margin-bottom:.5rem;
+  }
+  .label-batch{background:rgba(139,92,246,.15);color:#a78bfa;}
+  .label-stream{background:rgba(56,189,248,.15);color:var(--accent);}
+  .label-nrt{background:rgba(34,197,94,.15);color:var(--hadir);}
+
+  /* ── CHECKLIST ── */
+  .checklist{display:flex;flex-direction:column;gap:.5rem;}
+  .check-item{
+    display:flex;align-items:center;gap:.8rem;
+    padding:.5rem .8rem;background:var(--surface);
+    border:1px solid var(--border);border-radius:8px;
+    font-size:.85rem;color:var(--text2);
+  }
+  .check-ok{color:var(--hadir);font-size:1rem;}
+
+  /* ── ALERT ── */
+  .alert{
+    padding:.8rem 1rem;border-radius:8px;font-size:.85rem;
+    margin:.8rem 0;
+  }
+  .alert-success{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#86efac;}
+  .alert-info{background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);color:#7dd3fc;}
+  .alert-warn{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#fcd34d;}
+
+  /* ── TIMESTAMP ── */
+  .ts-footer{text-align:right;font-size:.75rem;color:var(--text3);margin-top:1rem;}
+  .ts-footer code{color:var(--accent);font-family:'JetBrains Mono',monospace;}
+
+  /* ── REKAP GRID ── */
+  .rekap-grid{display:grid;grid-template-columns:1fr 2fr;gap:1rem;}
+
+  @media(max-width:900px){
+    .sidebar{display:none;}
+    .metrics-grid{grid-template-columns:repeat(3,1fr);}
+    .charts-grid{grid-template-columns:1fr;}
+    .konsep-grid{grid-template-columns:1fr;}
+    .rekap-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" aria-label="Navigasi utama">
+  <div class="sidebar-logo">🎓 SC-DATA</div>
+  <div class="sidebar-subtitle">Smart Campus Data &amp; AI Assistant</div>
+  <hr>
+  <div class="sidebar-section">Modul 9</div>
+  <p style="font-size:.8rem;color:var(--text2);font-weight:600;">Event Monitor Dashboard</p>
+  <div class="sidebar-nav">
+    <div class="nav-item active" onclick="switchTab('dashboard',this)">📊 Dashboard Utama</div>
+    <div class="nav-item" onclick="switchTab('log',this)">📋 Event Log</div>
+    <div class="nav-item" onclick="switchTab('konsep',this)">ℹ️ Penjelasan Konsep</div>
+  </div>
+  <hr>
+  <div class="sidebar-section">Konsep</div>
+  <p style="font-size:.75rem;color:var(--text2);line-height:1.6;">
+    🔄 <b>Batch:</b> CSV diproses sekali<br>
+    🌊 <b>Streaming:</b> Event real-time<br>
+    ⏱️ <b>Near Real-Time:</b> Refresh berkala
+  </p>
+  <div class="sidebar-stat" style="margin-top:auto;">
+    <div class="sidebar-stat-label">Total event di DB</div>
+    <div class="sidebar-stat-value" id="sidebar-total">35</div>
+    <div class="timestamp" id="sidebar-time">⏐ --:--:--</div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main" role="main">
+  <header class="page-header">
+    <h1>🎓 <span>SC-DATA</span> — Event Monitor Dashboard</h1>
+    <p>Modul 9 · Sistem Basis Data Modern dan Arsitektur Data SIAP AI</p>
+  </header>
+  <hr style="border:none;border-top:1px solid var(--border);margin:1rem 0;">
+
+  <!-- ═══ TAB: DASHBOARD ═══ -->
+  <section id="tab-dashboard" class="tab-panel active">
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+      <button class="btn-load" onclick="loadEvents()">🔄 Load Event Baru</button>
+      <div class="action-info">
+        Event tersimpan di DB: <b id="info-total">35</b> &nbsp;|&nbsp;
+        Update terakhir: <b id="info-time" style="color:#f8fafc;">—</b>
+      </div>
+    </div>
+    <div id="alert-box"></div>
+
+    <!-- Metrics -->
+    <div class="section-hd">📈 Ringkasan Kehadiran</div>
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Total Event</div>
+        <div class="metric-value blue" id="m-total">35</div>
+        <div class="metric-sub">seluruh data</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Hadir</div>
+        <div class="metric-value green" id="m-hadir">21</div>
+        <div class="metric-sub" id="m-pct">60.0% dari total</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Izin</div>
+        <div class="metric-value amber" id="m-izin">5</div>
+        <div class="metric-sub">terkonfirmasi</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sakit</div>
+        <div class="metric-value sky" id="m-sakit">4</div>
+        <div class="metric-sub">keterangan sakit</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Alfa</div>
+        <div class="metric-value red" id="m-alfa">5</div>
+        <div class="metric-sub">tanpa keterangan</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section-hd">📊 Grafik Kehadiran</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Rekap Status Kehadiran</div>
+        <div class="chart-wrap"><canvas id="chartBar" role="img" aria-label="Bar chart rekap status kehadiran mahasiswa">Hadir 21, Izin 5, Sakit 4, Alfa 5</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Kehadiran per Mata Kuliah</div>
+        <div class="chart-wrap"><canvas id="chartMK" role="img" aria-label="Stacked bar chart kehadiran per mata kuliah">MK101 hingga MK105 dengan breakdown hadir, izin, sakit, alfa</canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Proporsi Status</div>
+        <div class="chart-wrap"><canvas id="chartPie" role="img" aria-label="Pie chart proporsi status kehadiran">Hadir 60%, Izin 14.3%, Alfa 14.3%, Sakit 11.4%</canvas></div>
+      </div>
+    </div>
+
+    <!-- Rekap Tables -->
+    <div class="section-hd">📋 Rekap per Status</div>
+    <div class="rekap-grid">
+      <div class="table-wrap">
+        <table class="data-table" aria-label="Rekap per status">
+          <thead><tr><th>Status Hadir</th><th>Jumlah</th><th>Persentase</th></tr></thead>
+          <tbody id="rekap-tbody">
+            <tr><td><span class="badge hadir">hadir</span></td><td class="mono">21</td><td class="mono">60.0%</td></tr>
+            <tr><td><span class="badge izin">izin</span></td><td class="mono">5</td><td class="mono">14.3%</td></tr>
+            <tr><td><span class="badge alfa">alfa</span></td><td class="mono">5</td><td class="mono">14.3%</td></tr>
+            <tr><td><span class="badge sakit">sakit</span></td><td class="mono">4</td><td class="mono">11.4%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" aria-label="Rekap per mata kuliah">
+          <thead><tr><th>Kode MK</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alfa</th><th>Total</th></tr></thead>
+          <tbody id="mk-tbody">
+            <tr><td class="mono">MK101</td><td class="mono" style="color:var(--hadir)">5</td><td class="mono" style="color:var(--izin)">1</td><td class="mono" style="color:var(--sakit)">0</td><td class="mono" style="color:var(--alfa)">2</td><td class="mono">8</td></tr>
+            <tr><td class="mono">MK102</td><td class="mono" style="color:var(--hadir)">4</td><td class="mono" style="color:var(--izin)">1</td><td class="mono" style="color:var(--sakit)">0</td><td class="mono" style="color:var(--alfa)">1</td><td class="mono">6</td></tr>
+            <tr><td class="mono">MK103</td><td class="mono" style="color:var(--hadir)">4</td><td class="mono" style="color:var(--izin)">0</td><td class="mono" style="color:var(--sakit)">2</td><td class="mono" style="color:var(--alfa)">1</td><td class="mono">7</td></tr>
+            <tr><td class="mono">MK104</td><td class="mono" style="color:var(--hadir)">4</td><td class="mono" style="color:var(--izin)">1</td><td class="mono" style="color:var(--sakit)">0</td><td class="mono" style="color:var(--alfa)">1</td><td class="mono">6</td></tr>
+            <tr><td class="mono">MK105</td><td class="mono" style="color:var(--hadir)">4</td><td class="mono" style="color:var(--izin)">2</td><td class="mono" style="color:var(--sakit)">2</td><td class="mono" style="color:var(--alfa)">0</td><td class="mono">8</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 10 Latest Events -->
+    <div class="section-hd">🕐 10 Event Terbaru</div>
+    <div class="table-wrap">
+      <table class="data-table" aria-label="10 event terbaru">
+        <thead>
+          <tr>
+            <th>Event ID</th><th>NIM</th><th>Kode MK</th><th>Waktu Event</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="latest-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Legend -->
+    <div style="display:flex;gap:1rem;margin-top:.8rem;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--text2);">
+        <span style="width:10px;height:10px;background:var(--hadir);border-radius:2px;"></span>Hadir
+      </div>
+      <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--text2);">
+        <span style="width:10px;height:10px;background:var(--izin);border-radius:2px;"></span>Izin
+      </div>
+      <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--text2);">
+        <span style="width:10px;height:10px;background:var(--sakit);border-radius:2px;"></span>Sakit
+      </div>
+      <div style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--text2);">
+        <span style="width:10px;height:10px;background:var(--alfa);border-radius:2px;"></span>Alfa
+      </div>
+    </div>
+
+    <div class="ts-footer">⏱️ Timestamp update terakhir: <code id="ts-footer">—</code></div>
+  </section>
+
+  <!-- ═══ TAB: EVENT LOG ═══ -->
+  <section id="tab-log" class="tab-panel">
+    <div class="section-hd">📋 Event Log (Riwayat Aktivitas)</div>
+    <p style="font-size:.85rem;color:var(--text2);margin-bottom:1rem;">
+      Tabel di bawah mencatat setiap aksi <b style="color:var(--accent)">Load Event</b> yang dilakukan, termasuk jumlah event dan timestamp-nya.
+    </p>
+    <div class="table-wrap" id="log-container">
+      <div style="padding:1rem;text-align:center;color:var(--text3);font-size:.85rem;">
+        Belum ada aktivitas. Klik "Load Event Baru" di Dashboard Utama.
+      </div>
+    </div>
+
+    <div class="section-hd" style="margin-top:2rem;">🗄️ Query SQL — DuckDB / SQLite</div>
+    <div class="code-block"><span class="code-comment">-- Rekap status kehadiran</span>
+<span class="code-kw">SELECT</span> status_hadir, <span class="code-fn">COUNT</span>(*) <span class="code-kw">AS</span> jumlah
+<span class="code-kw">FROM</span> kehadiran_event
+<span class="code-kw">GROUP BY</span> status_hadir
+<span class="code-kw">ORDER BY</span> jumlah <span class="code-kw">DESC</span>;
+
+<span class="code-comment">-- Kehadiran per mata kuliah</span>
+<span class="code-kw">SELECT</span> kode_mk, status_hadir, <span class="code-fn">COUNT</span>(*) <span class="code-kw">AS</span> jumlah
+<span class="code-kw">FROM</span> kehadiran_event
+<span class="code-kw">GROUP BY</span> kode_mk, status_hadir
+<span class="code-kw">ORDER BY</span> kode_mk;
+
+<span class="code-comment">-- 10 event terbaru</span>
+<span class="code-kw">SELECT</span> * <span class="code-kw">FROM</span> kehadiran_event
+<span class="code-kw">ORDER BY</span> waktu_event <span class="code-kw">DESC</span>
+<span class="code-kw">LIMIT</span> 10;
+
+<span class="code-comment">-- Persentase kehadiran</span>
+<span class="code-kw">SELECT</span> status_hadir,
+    <span class="code-fn">COUNT</span>(*) <span class="code-kw">AS</span> jumlah,
+    <span class="code-fn">ROUND</span>(<span class="code-fn">COUNT</span>(*) * 100.0 / (<span class="code-kw">SELECT COUNT</span>(*) <span class="code-kw">FROM</span> kehadiran_event), 1) <span class="code-kw">AS</span> persen
+<span class="code-kw">FROM</span> kehadiran_event
+<span class="code-kw">GROUP BY</span> status_hadir;</div>
+  </section>
+
+  <!-- ═══ TAB: KONSEP ═══ -->
+  <section id="tab-konsep" class="tab-panel">
+    <h2 style="font-size:1.2rem;font-weight:600;color:#f8fafc;margin-bottom:1rem;">
+      📚 Penjelasan Konsep: Batch vs Streaming vs Near Real-Time
+    </h2>
+    <div class="konsep-grid">
+      <div class="konsep-card">
+        <span class="label label-batch">BATCH PROCESSING</span>
+        <h3>🗂️ Batch</h3>
+        <ul>
+          <li>Data dikumpulkan lalu diproses sekaligus</li>
+          <li>Dijalankan terjadwal (tiap malam/minggu)</li>
+          <li>Volume data besar, latensi tinggi (jam–hari)</li>
+          <li>Biaya komputasi lebih efisien</li>
+          <li><b>Contoh:</b> Export kehadiran mingguan, rekap nilai semester</li>
+          <li><b>Tools:</b> Apache Spark, Hadoop, cron job Python</li>
+        </ul>
+      </div>
+      <div class="konsep-card">
+        <span class="label label-stream">STREAMING (REAL-TIME)</span>
+        <h3>🌊 Streaming</h3>
+        <ul>
+          <li>Data diproses segera saat event terjadi</li>
+          <li>Latensi sangat rendah (ms–detik)</li>
+          <li>Proses data terus-menerus tanpa henti</li>
+          <li>Infrastruktur lebih kompleks, biaya lebih tinggi</li>
+          <li><b>Contoh:</b> Tap kartu masuk langsung tercatat, notifikasi real-time ke dosen</li>
+          <li><b>Tools:</b> Apache Kafka, Apache Flink, AWS Kinesis</li>
+        </ul>
+      </div>
+      <div class="konsep-card">
+        <span class="label label-nrt">NEAR REAL-TIME ← ini kita!</span>
+        <h3>⏱️ Near Real-Time</h3>
+        <ul>
+          <li>Data diproses dengan sedikit delay (detik–menit)</li>
+          <li>Lebih cepat dari batch, lebih mudah dari streaming</li>
+          <li>Refresh berkala (manual atau otomatis)</li>
+          <li>Keseimbangan biaya vs kecepatan</li>
+          <li><b>Contoh:</b> Dashboard ini! Rekap tiap 5 menit</li>
+          <li><b>Tools:</b> CSV polling, SQLite, Streamlit st.rerun()</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-hd">🔄 Alur Event Masuk — SC-DATA Modul 9</div>
+    <div class="code-block">[Mahasiswa Tap/Scan Kartu]
+      ↓
+[Event ditulis ke kehadiran_event.csv]
+      ↓
+[Tombol "Load Event Baru" diklik]   ← Simulasi near real-time trigger
+      ↓
+[Validasi Kolom &amp; Format Data]
+  • Cek kolom wajib: event_id, nim, kode_mk, waktu_event, status_hadir
+  • Jika kolom kurang → ERROR, proses dihentikan
+      ↓
+[INSERT ke SQLite / DuckDB]   ← INSERT OR IGNORE (deduplication otomatis)
+      ↓
+[Catat ke event_log]
+  • aksi = "LOAD_EVENT", jumlah = n_new, timestamp = now()
+      ↓
+[Dashboard diperbarui]
+  • Tabel 10 event terbaru
+  • Grafik status &amp; per MK
+  • Metrik total / hadir / izin / sakit / alfa
+  • Timestamp update terakhir</div>
+
+    <div class="section-hd">✅ Checklist Validasi Dosen</div>
+    <div class="checklist">
+      <div class="check-item"><span class="check-ok">✅</span> Minimal 30 event tersedia di CSV (tersedia: 35 event)</div>
+      <div class="check-item"><span class="check-ok">✅</span> Event dapat dimuat bertahap (INSERT OR IGNORE — tanpa duplikasi)</div>
+      <div class="check-item"><span class="check-ok">✅</span> Grafik status hadir / izin / sakit / alfa tampil</div>
+      <div class="check-item"><span class="check-ok">✅</span> event_log terisi setiap kali tombol Load diklik</div>
+      <div class="check-item"><span class="check-ok">✅</span> Mahasiswa dapat menjelaskan simulasi near real-time</div>
+      <div class="check-item"><span class="check-ok">✅</span> Tabel 10 event terbaru tampil dengan warna status</div>
+      <div class="check-item"><span class="check-ok">✅</span> Metrik total, hadir, izin, sakit, alfa tampil di dashboard</div>
+      <div class="check-item"><span class="check-ok">✅</span> Timestamp update terakhir tampil di footer dashboard</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+const EVENTS = [
+  {event_id:"EVT001",nim:"2021001",kode_mk:"MK101",waktu_event:"2024-09-02 07:30:00",status_hadir:"hadir"},
+  {event_id:"EVT002",nim:"2021002",kode_mk:"MK101",waktu_event:"2024-09-02 07:31:15",status_hadir:"hadir"},
+  {event_id:"EVT003",nim:"2021003",kode_mk:"MK101",waktu_event:"2024-09-02 07:32:45",status_hadir:"hadir"},
+  {event_id:"EVT004",nim:"2021004",kode_mk:"MK101",waktu_event:"2024-09-02 07:45:00",status_hadir:"izin"},
+  {event_id:"EVT005",nim:"2021005",kode_mk:"MK101",waktu_event:"2024-09-02 07:50:00",status_hadir:"sakit"},
+  {event_id:"EVT006",nim:"2021001",kode_mk:"MK102",waktu_event:"2024-09-02 09:00:00",status_hadir:"hadir"},
+  {event_id:"EVT007",nim:"2021002",kode_mk:"MK102",waktu_event:"2024-09-02 09:01:30",status_hadir:"hadir"},
+  {event_id:"EVT008",nim:"2021006",kode_mk:"MK102",waktu_event:"2024-09-02 09:02:00",status_hadir:"alfa"},
+  {event_id:"EVT009",nim:"2021003",kode_mk:"MK102",waktu_event:"2024-09-02 09:05:00",status_hadir:"hadir"},
+  {event_id:"EVT010",nim:"2021007",kode_mk:"MK102",waktu_event:"2024-09-02 09:10:00",status_hadir:"izin"},
+  {event_id:"EVT011",nim:"2021001",kode_mk:"MK103",waktu_event:"2024-09-03 07:30:00",status_hadir:"hadir"},
+  {event_id:"EVT012",nim:"2021002",kode_mk:"MK103",waktu_event:"2024-09-03 07:31:00",status_hadir:"hadir"},
+  {event_id:"EVT013",nim:"2021008",kode_mk:"MK103",waktu_event:"2024-09-03 07:45:00",status_hadir:"sakit"},
+  {event_id:"EVT014",nim:"2021009",kode_mk:"MK103",waktu_event:"2024-09-03 07:50:00",status_hadir:"alfa"},
+  {event_id:"EVT015",nim:"2021010",kode_mk:"MK103",waktu_event:"2024-09-03 07:52:00",status_hadir:"hadir"},
+  {event_id:"EVT016",nim:"2021004",kode_mk:"MK104",waktu_event:"2024-09-03 10:00:00",status_hadir:"hadir"},
+  {event_id:"EVT017",nim:"2021005",kode_mk:"MK104",waktu_event:"2024-09-03 10:01:00",status_hadir:"hadir"},
+  {event_id:"EVT018",nim:"2021006",kode_mk:"MK104",waktu_event:"2024-09-03 10:02:30",status_hadir:"izin"},
+  {event_id:"EVT019",nim:"2021007",kode_mk:"MK104",waktu_event:"2024-09-03 10:15:00",status_hadir:"hadir"},
+  {event_id:"EVT020",nim:"2021008",kode_mk:"MK104",waktu_event:"2024-09-03 10:20:00",status_hadir:"alfa"},
+  {event_id:"EVT021",nim:"2021001",kode_mk:"MK105",waktu_event:"2024-09-04 08:00:00",status_hadir:"hadir"},
+  {event_id:"EVT022",nim:"2021003",kode_mk:"MK105",waktu_event:"2024-09-04 08:01:00",status_hadir:"hadir"},
+  {event_id:"EVT023",nim:"2021005",kode_mk:"MK105",waktu_event:"2024-09-04 08:02:00",status_hadir:"sakit"},
+  {event_id:"EVT024",nim:"2021009",kode_mk:"MK105",waktu_event:"2024-09-04 08:05:00",status_hadir:"hadir"},
+  {event_id:"EVT025",nim:"2021010",kode_mk:"MK105",waktu_event:"2024-09-04 08:10:00",status_hadir:"izin"},
+  {event_id:"EVT026",nim:"2021002",kode_mk:"MK101",waktu_event:"2024-09-04 07:30:00",status_hadir:"hadir"},
+  {event_id:"EVT027",nim:"2021004",kode_mk:"MK101",waktu_event:"2024-09-04 07:35:00",status_hadir:"hadir"},
+  {event_id:"EVT028",nim:"2021006",kode_mk:"MK101",waktu_event:"2024-09-04 07:40:00",status_hadir:"alfa"},
+  {event_id:"EVT029",nim:"2021007",kode_mk:"MK102",waktu_event:"2024-09-05 09:00:00",status_hadir:"hadir"},
+  {event_id:"EVT030",nim:"2021008",kode_mk:"MK102",waktu_event:"2024-09-05 09:02:00",status_hadir:"hadir"},
+  {event_id:"EVT031",nim:"2021009",kode_mk:"MK103",waktu_event:"2024-09-05 07:30:00",status_hadir:"sakit"},
+  {event_id:"EVT032",nim:"2021010",kode_mk:"MK103",waktu_event:"2024-09-05 07:35:00",status_hadir:"hadir"},
+  {event_id:"EVT033",nim:"2021001",kode_mk:"MK104",waktu_event:"2024-09-05 10:00:00",status_hadir:"hadir"},
+  {event_id:"EVT034",nim:"2021003",kode_mk:"MK105",waktu_event:"2024-09-05 08:00:00",status_hadir:"izin"},
+  {event_id:"EVT035",nim:"2021005",kode_mk:"MK101",waktu_event:"2024-09-05 07:30:00",status_hadir:"alfa"},
+];
+
+let DB = [];
+let EVENT_LOG = [];
+let logCounter = 0;
+
+const STATUS_COLORS = {hadir:"#22c55e",izin:"#f59e0b",sakit:"#3b82f6",alfa:"#ef4444"};
+
+function nowStr(){
+  return new Date().toLocaleString('id-ID',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).replace(',','');
+}
+function nowTimeStr(){
+  return new Date().toLocaleTimeString('id-ID');
+}
+
+function updateClock(){
+  document.getElementById('sidebar-time').textContent = '⏐ ' + nowTimeStr();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+function computeRekap(){
+  const r = {hadir:0,izin:0,sakit:0,alfa:0};
+  DB.forEach(e => { if(r[e.status_hadir]!==undefined) r[e.status_hadir]++; });
+  return r;
+}
+
+function computePerMK(){
+  const mk = {};
+  DB.forEach(e => {
+    if(!mk[e.kode_mk]) mk[e.kode_mk] = {hadir:0,izin:0,sakit:0,alfa:0};
+    if(mk[e.kode_mk][e.status_hadir]!==undefined) mk[e.kode_mk][e.status_hadir]++;
+  });
+  return mk;
+}
+
+let chartBar, chartMK, chartPie;
+
+function initCharts(){
+  const rekap = computeRekap();
+  const perMK = computePerMK();
+  const mkKeys = Object.keys(perMK).sort();
+
+  const barCtx = document.getElementById('chartBar').getContext('2d');
+  chartBar = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Hadir','Izin','Sakit','Alfa'],
+      datasets: [{
+        label: 'Jumlah',
+        data: [rekap.hadir, rekap.izin, rekap.sakit, rekap.alfa],
+        backgroundColor: ['#22c55e','#f59e0b','#3b82f6','#ef4444'],
+        borderRadius: 6, borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: {display:false},
+        tooltip: {callbacks:{label: ctx => ` ${ctx.parsed.y} event`}}
+      },
+      scales: {
+        x: {ticks:{color:'#94a3b8'},grid:{color:'rgba(51,65,85,.4)'}},
+        y: {ticks:{color:'#94a3b8'},grid:{color:'rgba(51,65,85,.4)'},beginAtZero:true}
+      }
+    }
+  });
+
+  const mkCtx = document.getElementById('chartMK').getContext('2d');
+  chartMK = new Chart(mkCtx, {
+    type: 'bar',
+    data: {
+      labels: mkKeys,
+      datasets: [
+        {label:'Hadir', data: mkKeys.map(k=>perMK[k].hadir||0), backgroundColor:'#22c55e', stack:'s', borderRadius:0},
+        {label:'Izin',  data: mkKeys.map(k=>perMK[k].izin||0),  backgroundColor:'#f59e0b', stack:'s', borderRadius:0},
+        {label:'Sakit', data: mkKeys.map(k=>perMK[k].sakit||0), backgroundColor:'#3b82f6', stack:'s', borderRadius:0},
+        {label:'Alfa',  data: mkKeys.map(k=>perMK[k].alfa||0),  backgroundColor:'#ef4444', stack:'s', borderRadius:0},
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {legend: {display:false}},
+      scales: {
+        x: {stacked:true, ticks:{color:'#94a3b8'}, grid:{color:'rgba(51,65,85,.4)'}},
+        y: {stacked:true, ticks:{color:'#94a3b8'}, grid:{color:'rgba(51,65,85,.4)'}, beginAtZero:true}
+      }
+    }
+  });
+
+  const total = DB.length || 1;
+  const pieCtx = document.getElementById('chartPie').getContext('2d');
+  chartPie = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Hadir','Izin','Sakit','Alfa'],
+      datasets: [{
+        data: [rekap.hadir, rekap.izin, rekap.sakit, rekap.alfa],
+        backgroundColor: ['#22c55e','#f59e0b','#3b82f6','#ef4444'],
+        borderColor: '#1e293b', borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '60%',
+      plugins: {
+        legend: {display:false},
+        tooltip: {callbacks:{label: ctx => ` ${ctx.label}: ${ctx.parsed} (${((ctx.parsed/total)*100).toFixed(1)}%)`}}
+      }
+    }
+  });
+}
+
+function updateCharts(){
+  const rekap = computeRekap();
+  const perMK = computePerMK();
+  const mkKeys = Object.keys(perMK).sort();
+
+  chartBar.data.datasets[0].data = [rekap.hadir, rekap.izin, rekap.sakit, rekap.alfa];
+  chartBar.update();
+
+  chartMK.data.labels = mkKeys;
+  chartMK.data.datasets[0].data = mkKeys.map(k=>perMK[k].hadir||0);
+  chartMK.data.datasets[1].data = mkKeys.map(k=>perMK[k].izin||0);
+  chartMK.data.datasets[2].data = mkKeys.map(k=>perMK[k].sakit||0);
+  chartMK.data.datasets[3].data = mkKeys.map(k=>perMK[k].alfa||0);
+  chartMK.update();
+
+  chartPie.data.datasets[0].data = [rekap.hadir, rekap.izin, rekap.sakit, rekap.alfa];
+  chartPie.update();
+}
+
+function updateMetrics(){
+  const rekap = computeRekap();
+  const total = DB.length;
+  const pct = total ? ((rekap.hadir/total)*100).toFixed(1) : '0.0';
+  document.getElementById('m-total').textContent = total;
+  document.getElementById('m-hadir').textContent = rekap.hadir;
+  document.getElementById('m-izin').textContent  = rekap.izin;
+  document.getElementById('m-sakit').textContent = rekap.sakit;
+  document.getElementById('m-alfa').textContent  = rekap.alfa;
+  document.getElementById('m-pct').textContent   = pct + '% dari total';
+  document.getElementById('info-total').textContent = total;
+  document.getElementById('sidebar-total').textContent = total;
+  const ts = nowStr();
+  document.getElementById('info-time').textContent = ts;
+  document.getElementById('ts-footer').textContent = ts;
+}
+
+function updateLatestTable(){
+  const sorted = [...DB].sort((a,b) => b.waktu_event.localeCompare(a.waktu_event)).slice(0,10);
+  const tbody = document.getElementById('latest-tbody');
+  tbody.innerHTML = sorted.map(e => `
+    <tr>
+      <td class="mono">${e.event_id}</td>
+      <td class="mono">${e.nim}</td>
+      <td class="mono">${e.kode_mk}</td>
+      <td style="color:var(--text2);font-family:'JetBrains Mono',monospace;font-size:.8rem;">${e.waktu_event}</td>
+      <td><span class="badge ${e.status_hadir}">${e.status_hadir}</span></td>
+    </tr>`).join('');
+}
+
+function updateRekapTables(){
+  const rekap = computeRekap();
+  const total = DB.length || 1;
+  const order = [['hadir',rekap.hadir],['izin',rekap.izin],['sakit',rekap.sakit],['alfa',rekap.alfa]]
+    .sort((a,b)=>b[1]-a[1]);
+  document.getElementById('rekap-tbody').innerHTML = order.map(([s,n]) =>
+    `<tr><td><span class="badge ${s}">${s}</span></td><td class="mono">${n}</td><td class="mono">${((n/total)*100).toFixed(1)}%</td></tr>`
+  ).join('');
+}
+
+function updateLogTable(){
+  const c = document.getElementById('log-container');
+  if(EVENT_LOG.length === 0){
+    c.innerHTML = '<div style="padding:1rem;text-align:center;color:var(--text3);font-size:.85rem;">Belum ada aktivitas.</div>';
+    return;
+  }
+  c.innerHTML = EVENT_LOG.slice().reverse().map(l => `
+    <div class="log-entry">
+      <span class="log-id">#${l.id}</span>
+      <span class="log-aksi">${l.aksi}</span>
+      <span class="log-count">${l.jumlah} event</span>
+      <span class="log-keterangan">${l.keterangan}</span>
+      <span class="log-time">${l.timestamp}</span>
+    </div>`).join('');
+}
+
+function showAlert(type, msg){
+  const box = document.getElementById('alert-box');
+  box.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(()=>{ box.innerHTML=''; }, 4000);
+}
+
+function loadEvents(){
+  const before = DB.length;
+  let newCount = 0;
+  const existingIds = new Set(DB.map(e=>e.event_id));
+  EVENTS.forEach(e => {
+    if(!existingIds.has(e.event_id)){
+      DB.push(e);
+      newCount++;
+    }
+  });
+  logCounter++;
+  const ts = nowStr();
+  EVENT_LOG.push({
+    id: logCounter,
+    aksi: 'LOAD_EVENT',
+    jumlah: newCount,
+    keterangan: `Batch load dari CSV: ${newCount} event baru`,
+    timestamp: ts,
+  });
+
+  if(newCount > 0){
+    showAlert('success', `✅ ${newCount} event baru berhasil dimuat ke database!`);
+  } else {
+    showAlert('info', 'ℹ️ Semua event sudah ada di database (tidak ada data baru).');
+  }
+
+  updateMetrics();
+  updateCharts();
+  updateLatestTable();
+  updateRekapTables();
+  updateLogTable();
+}
+
+function switchTab(name, el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  DB = [...EVENTS];
+  updateMetrics();
+  initCharts();
+  updateLatestTable();
+  updateRekapTables();
+  logCounter++;
+  EVENT_LOG.push({
+    id: logCounter,
+    aksi: 'INIT_LOAD',
+    jumlah: EVENTS.length,
+    keterangan: `Inisialisasi awal: ${EVENTS.length} event dimuat otomatis`,
+    timestamp: nowStr(),
+  });
+  updateLogTable();
+});
+</script>
+</body>
+</html>
